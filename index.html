@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0a0a24">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -10,11 +10,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Notes">
+<link href="https://fonts.googleapis.com/css2?family=Kalam&display=swap" rel="stylesheet">
 <title>Notes</title>
 <style>
 :root{--bg:#0a0a24;--card:#15153d;--card2:#1e1e52;--p:#7c3aed;--b:#3b82f6;--t:#eef0ff;--m:#8d93c4;--gold:#f5b942}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
+body{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100%)}
 body{background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
 .scr{display:none;height:100%;max-width:520px;margin:auto;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .scr.on{display:flex}
@@ -114,6 +116,46 @@ audio{max-width:100%;height:38px}
 #nbd{flex:1;resize:none}
 [hidden]{display:none!important}
 #ss{white-space:pre-wrap;word-break:break-all}
+
+/* ---------- Notebook theme for the chat ---------- */
+#chat{background:#fff;color:#1b1b3a}
+#chat header{background:#fff;color:#1b1b3a;box-shadow:0 2px 8px #0003;border-bottom:0;position:relative;z-index:2}
+.back{font-size:26px;padding:2px 8px;color:#1b1b3a}
+#chat .who b{font-family:Kalam,'Segoe Print','Bradley Hand',cursive;font-size:21px;font-weight:400}
+#chat .who small{color:#667}
+#chat .who small.on{color:#16a34a}
+#chat .who small.on::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:5px}
+#chat #msgs{background-color:#fff;background-image:linear-gradient(90deg,transparent 42px,#f3a6b8 42px,#f3a6b8 44px,transparent 44px),repeating-linear-gradient(#fff 0 31px,#c5d5f2 31px 32px);background-attachment:local;padding:0 14px 0 56px;gap:0}
+#chat .msg{background:none;box-shadow:none;border-radius:0;padding:0;max-width:80%;font-family:Kalam,'Segoe Print','Bradley Hand',cursive;font-size:22px;line-height:32px;color:#1a237e}
+#chat .msg.th{color:#1f2933}
+#chat .msg.me{text-align:right}
+#chat .msg.sel{background:#fff6bf}
+#chat .meta{font-size:14px;line-height:32px;opacity:.7;font-style:italic}
+#chat .msg.th .meta{text-align:left}
+#chat .q{color:#555;font-size:16px;line-height:22px;margin:4px 0}
+#chat .vb{background:#eef1ff;color:#1a237e}
+#chat .menu{border-top:1px dashed #b8c4e8;color:#4b32c3;font-family:system-ui,sans-serif;line-height:22px;padding:6px 0}
+#chat .hintline{color:#8a93b8;font-family:Kalam,cursive;font-size:18px}
+#chat #bar{background:#eef1ff;color:#1b1b3a}
+#chat #emo{background:#fff;border-top:1px solid #dfe5f7}
+#chat form{background:#fff;border-top:1px solid #c9d3ee}
+#chat form input[type=text]{background:#fff;border:0;border-radius:0;color:#1b1b3a;font-family:Kalam,'Segoe Print',cursive;font-size:20px}
+#chat #tabs{background:#fff;border-top:1px solid #c9d3ee}
+#chat #tabs button{color:#778}
+#chat #tabs button.on{color:#5b34e0;text-shadow:none}
+#chat .card{background:#fff;border-color:#c9d3ee;box-shadow:0 1px 6px #0001;color:#1b1b3a}
+#chat .gr{color:#667}
+.kb #tabs{display:none}
+/* ---------- Voice recording bar ---------- */
+#rb{display:none;align-items:center;gap:10px;padding:8px 14px;background:#fff0f0;color:#b91c1c;font-size:14px;border-top:1px solid #f3c4c4}
+#rb.on{display:flex}
+.rdot{width:12px;height:12px;border-radius:50%;background:#ef4444;animation:pulse 1s infinite}
+.wv{display:flex;align-items:center;gap:3px;height:30px;flex:1}
+.wv i{width:4px;height:6px;border-radius:2px;background:#ef4444;animation:wave .9s ease-in-out infinite}
+#mic.rec{background:#ef4444;color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3;transform:scale(.8)}}
+@keyframes wave{50%{height:26px}}
+@media (prefers-reduced-motion:reduce){.rdot,.wv i,#mic.rec{animation:none}}
 </style>
 </head>
 <body>
@@ -144,13 +186,14 @@ audio{max-width:100%;height:38px}
 
 <section id="chat" class="scr" data-t="chats">
   <header>
-    <div class="av" id="avt">F</div>
+    <button class="back" id="lockbtn" aria-label="Lock and go back">&#8592;</button><div class="av" id="avt">F</div>
     <div class="who"><b id="nm">My Friend</b><small id="st"></small></div>
-    <button class="link" id="cb" aria-label="Audio call">&#128222;</button><button class="link" id="lockbtn">Lock</button>
+    <button class="link" id="cb" aria-label="Audio call">&#128222;</button>
   </header>
   <div id="msgs" class="cp"></div>
   <div id="bar" class="cp"><span id="bt"></span><button class="link" id="bx" aria-label="Cancel">&#10005;</button></div>
   <div id="emo" class="cp"></div>
+  <div id="rb" class="cp"><i class="rdot"></i><b id="rt2">0:00</b><span class="wv" id="wv"></span><span>Tap the mic to send</span><button type="button" id="rx" class="link" aria-label="Cancel recording">&#10005;</button></div>
   <form id="f" class="cp" autocomplete="off">
     <button type="button" class="ic" id="eb" aria-label="Emoji">&#128512;</button>
     <button type="button" class="ic" id="pb" aria-label="Send image">&#128206;</button>
@@ -300,7 +343,7 @@ function render(){
     if(m.text){const t=document.createElement('div');t.textContent=m.text;d.appendChild(t)}
     const rs=Object.values(m.r||{});if(rs.length){const r=document.createElement('div');r.className='rx';r.textContent=rs.join(' ');d.appendChild(r)}
     const mt=document.createElement('div');mt.className='meta';mt.textContent=fmt(m.t)+(m.ed?' \u00B7 edited':'')+(m.timed?' \u23F1':'');
-    if(mine){const k=document.createElement('span');k.textContent=' '+((m.sn||m.dv)?'\u2713\u2713':'\u2713');if(m.sn)k.style.color='#7dd3fc';mt.appendChild(k)}
+    if(mine){const k=document.createElement('span');k.textContent=' '+((m.sn||m.dv)?'\u2713\u2713':'\u2713');if(m.sn)k.style.color='#2563eb';mt.appendChild(k)}
     d.appendChild(mt);if(sel===m.id)d.appendChild(menu(m,mine));
     d.onclick=()=>{sel=sel===m.id?null:m.id;render()};box.appendChild(d);
   });
@@ -338,14 +381,19 @@ const CH=393216;
 async function putChunks(id,f,xp){const u=new Uint8Array(await f.arrayBuffer());for(let i=0,k=0;i<u.length;i+=CH,k++){const p=u.subarray(i,i+CH);let b='';for(let j=0;j<p.length;j+=8192)b+=String.fromCharCode.apply(null,p.subarray(j,j+8192));await C().collection('chunks').doc(id+'_'+k).set({mid:id,i:k,d:btoa(b),expireAt:new Date(xp)})}}
 const delChunks=m=>{if(m.vid)for(let k=0;k<m.vid.n;k++)C().collection('chunks').doc(m.id+'_'+k).delete().catch(()=>{})};
 async function playVid(m){try{toast('Loading video\u2026');const q=await C().collection('chunks').where('mid','==',m.id).get();const parts=q.docs.map(d=>d.data()).sort((a,b)=>a.i-b.i).map(p=>Uint8Array.from(atob(p.d),c=>c.charCodeAt(0)));const v=$('lbv');v.src=URL.createObjectURL(new Blob(parts,{type:m.vid.ty}));$('lbi').hidden=true;v.hidden=false;$('lb').classList.add('on');v.play().catch(()=>{})}catch(e){toast('Video not available')}}
-let rec=null,rch=[],rt;
+let rec=null,rch=[],rt,rti,rsec=0,rcancel=false;
+for(let i=0;i<16;i++){const b=document.createElement('i');b.style.animationDelay=(-i*0.06)+'s';$('wv').appendChild(b)}
+const rstop=()=>{clearTimeout(rt);clearInterval(rti);$('rb').classList.remove('on');$('mic').classList.remove('rec')};
 $('mic').onclick=async()=>{
   if(rec){rec.stop();return}
-  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});rch=[];rec=new MediaRecorder(st,{audioBitsPerSecond:16000});
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});rch=[];rcancel=false;rec=new MediaRecorder(st,{audioBitsPerSecond:16000});
     rec.ondataavailable=e=>rch.push(e.data);
-    rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearTimeout(rt);$('mic').style.color='';const bl=new Blob(rch,{type:rec.mimeType});rec=null;if(bl.size>600000)return toast('Voice message too long');const fr=new FileReader();fr.onload=()=>send('',null,{aud:fr.result});fr.readAsDataURL(bl)};
-    rec.start();$('mic').style.color='#ef4444';toast('Recording. Tap the mic again to send.');rt=setTimeout(()=>rec&&rec.stop(),60000)
+    rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());rstop();const bl=new Blob(rch,{type:rec.mimeType});rec=null;if(rcancel){rcancel=false;return}if(bl.size>600000)return toast('Voice message too long');const fr=new FileReader();fr.onload=()=>send('',null,{aud:fr.result});fr.readAsDataURL(bl)};
+    rec.start();rsec=0;$('rt2').textContent='0:00';$('rb').classList.add('on');$('mic').classList.add('rec');
+    rti=setInterval(()=>{rsec++;$('rt2').textContent=Math.floor(rsec/60)+':'+String(rsec%60).padStart(2,'0')},1000);
+    rt=setTimeout(()=>rec&&rec.stop(),60000)
   }catch(e){toast('Microphone not allowed')}};
+$('rx').onclick=()=>{if(rec){rcancel=true;rec.stop()}};
 
 /* ---------- Audio call (WebRTC, signaling through Firestore) ---------- */
 let pc=null,ls=null,pend=[],iceU=null,incoming=null;
@@ -397,6 +445,13 @@ function nclose(){const t=$('ntl').value.trim(),b=$('nbd').value;if(t||b){if(ei>
 $('nc').onclick=()=>nopen(-1);$('nb').onclick=nclose;
 $('nd').onclick=()=>{if(ei>=0&&confirm('Delete this note?')){fn.splice(ei,1);ei=-1;$('ntl').value='';$('nbd').value='';nclose()}};
 nlist();
+
+/* ---------- Keep header at top and input above the keyboard ---------- */
+const vv=window.visualViewport;let maxH=innerHeight;
+function fit(){const h=vv?vv.height:innerHeight;maxH=Math.max(maxH,innerHeight,h);const r=document.documentElement.style;r.setProperty('--vh',h+'px');r.setProperty('--vt',(vv?vv.offsetTop:0)+'px');document.body.classList.toggle('kb',maxH-h>150);if(!vv||vv.offsetTop)window.scrollTo(0,0)}
+if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+addEventListener('resize',fit);addEventListener('orientationchange',()=>{maxH=0;setTimeout(fit,300)});fit();
+$('in').addEventListener('focus',()=>setTimeout(()=>{fit();const m=$('msgs');m.scrollTop=m.scrollHeight},350));
 
 /* ---------- Lock ---------- */
 function lock(){if($('ned').classList.contains('on'))nclose();endCall(true);tabTo('chats');stop();me=null;msgs=[];peer={};sel=null;reply=null;editing=null;$('msgs').textContent='';$('in').value='';$('bar').classList.remove('on');$('lb').classList.remove('on');step=0;show('notes')}
