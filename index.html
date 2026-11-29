@@ -113,6 +113,7 @@ audio{max-width:100%;height:38px}
 #ned .fld{max-width:none;margin:0 16px 10px;width:auto}
 #nbd{flex:1;resize:none}
 [hidden]{display:none!important}
+#ss{white-space:pre-wrap;word-break:break-all}
 </style>
 </head>
 <body>
@@ -135,21 +136,10 @@ audio{max-width:100%;height:38px}
 </section>
 
 <section id="lock" class="scr">
-  <div class="pad" style="width:48px;height:58px"><span class="bdg">1</span></div><h2>Notes Chat</h2><div class="or">Secure Your Chat</div><button type="button" class="fpc" id="fp" aria-label="Fingerprint unlock"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7v2"/><path d="M12 6a4 4 0 0 0-4 4v3a6 6 0 0 0 1 3"/><path d="M12 9a1 1 0 0 0-1 1v4a9 9 0 0 0 2 5"/><path d="M16 10v3a12 12 0 0 1-1 5"/><path d="M19 11v1a15 15 0 0 1-1 6"/></svg></button><div class="or">Scan your fingerprint &middot; OR</div><h3 id="lt" style="margin:0;font-size:16px">Enter PIN</h3>
-  <div id="hint"></div>
-  <div class="dots" id="dots"></div>
-  <div class="keys" id="keys"></div>
-  <button class="link" id="bio" hidden>Use fingerprint</button>
-  <button class="link" id="enroll" hidden>Enable fingerprint</button>
+  <div class="pad" style="width:48px;height:58px"><span class="bdg">1</span></div><h2>Notes Chat</h2><div class="or">Secure Your Chat</div>
+  <button type="button" class="fpc" id="fp" aria-label="Unlock"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7v2"/><path d="M12 6a4 4 0 0 0-4 4v3a6 6 0 0 0 1 3"/><path d="M12 9a1 1 0 0 0-1 1v4a9 9 0 0 0 2 5"/><path d="M16 10v3a12 12 0 0 1-1 5"/><path d="M19 11v1a15 15 0 0 1-1 6"/></svg></button>
+  <div class="or" id="fpt">Tap to unlock with your fingerprint or phone lock</div>
   <button class="link" id="back">Close</button>
-</section>
-
-<section id="login" class="scr">
-  <h2>Enter password</h2>
-  <input class="fld" id="pw" type="password" placeholder="Password" autocomplete="off" aria-label="Password">
-  <div id="lerr"></div>
-  <button class="go" id="lgo">Sign in</button>
-  <button class="link" id="lback">Close</button>
 </section>
 
 <section id="chat" class="scr" data-t="chats">
@@ -176,9 +166,9 @@ audio{max-width:100%;height:38px}
   <div id="media" class="pn"><div class="gr" id="gr"></div></div>
   <div id="sett" class="pn">
     <div class="card"><b id="sp"></b><br><small id="ss"></small></div>
-    <div class="card"><b>Security</b><button class="go" id="s1">Enable fingerprint</button><button class="go" id="s5">Enable notifications</button><button class="go" id="s2">Change PIN</button></div>
+    <div class="card"><b>Security</b><button class="go" id="s5">Enable notifications</button></div>
     <div class="card"><b>Auto delete</b><br><small>All chats are deleted every day at 12:00 AM. Timed messages are deleted when their timer ends.</small></div>
-    <div class="card"><button class="go" id="s3">Lock now</button><button class="go" id="s4">Sign out</button></div>
+    <div class="card"><button class="go" id="s3">Lock now</button></div>
   </div>
   <nav id="tabs"><button class="on" data-t="chats"><b>&#128172;</b>Chats</button><button data-t="media"><b>&#128444;</b>Media</button><button data-t="sett"><b>&#9881;</b>Settings</button></nav>
 </section>
@@ -217,48 +207,40 @@ $('nt').addEventListener('pointerdown',()=>{lp=setTimeout(openLock,700)});
 ['pointerup','pointerleave','pointercancel'].forEach(e=>$('nt').addEventListener(e,()=>clearTimeout(lp)));
 $('nt').addEventListener('contextmenu',e=>e.preventDefault());
 
-/* ---------- PIN ---------- */
-let buf='',first='',mode='enter';
-const hash=async p=>{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('notes:'+p));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')};
-for(let i=0;i<4;i++)$('dots').appendChild(document.createElement('i'));
-[1,2,3,4,5,6,7,8,9,'',0,'\u232B'].forEach(k=>{const b=document.createElement('button');b.textContent=k;if(k==='')b.style.visibility='hidden';b.onclick=()=>key(k);$('keys').appendChild(b)});
-const paint=()=>[...$('dots').children].forEach((d,i)=>d.classList.toggle('f',i<buf.length));
-function openLock(){buf='';first='';mode=store.get('pin')?'enter':'set';$('lt').textContent=mode==='set'?'Create a PIN':'Enter PIN';$('hint').textContent=mode==='set'?'Choose 4 digits':'';$('bio').hidden=!store.get('cred');$('enroll').hidden=!!store.get('cred')||mode==='set';paint();show('lock');if(mode==='enter'&&store.get('cred'))setTimeout(()=>$('bio').click(),350)}
-async function key(k){
-  if(k==='\u232B')buf=buf.slice(0,-1);else if(buf.length<4)buf+=k;
-  paint();if(buf.length<4)return;
-  const h=await hash(buf);buf='';
-  if(mode==='set'){first=h;mode='confirm';$('lt').textContent='Confirm PIN';$('hint').textContent=''}
-  else if(mode==='confirm'){if(h===first){store.set('pin',h);toast('PIN saved');if(window.PublicKeyCredential&&!store.get('cred')&&confirm('Enable fingerprint unlock too?'))await enrollBio();enter()}else{mode='set';$('lt').textContent='Create a PIN';$('hint').textContent='PINs did not match. Try again.'}}
-  else if(h===store.get('pin'))enter();
-  else $('hint').textContent='Wrong PIN';
-  paint();
-}
-$('back').onclick=lock;$('lback').onclick=lock;
-
-/* ---------- Fingerprint (WebAuthn, needs https) ---------- */
+/* ---------- Unlock with the phone's own fingerprint, or its screen-lock PIN (WebAuthn, needs https) ---------- */
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
-async function enrollBio(){try{
-  const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Notes'},user:{id:rnd(16),name:'me',displayName:'me'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
-  store.set('cred',btoa(String.fromCharCode(...new Uint8Array(c.rawId))));$('enroll').hidden=true;$('bio').hidden=false;toast('Fingerprint enabled');
-}catch(e){toast('Fingerprint is not available on this device')}}
-$('enroll').onclick=enrollBio;
-$('bio').onclick=async()=>{try{
-  const id=Uint8Array.from(atob(store.get('cred')),x=>x.charCodeAt(0));
-  await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000}});enter();
-}catch(e){toast('Fingerprint failed. Use your PIN.')}};
+let unlocking=false,fails=0;
+async function unlock(){
+  if(unlocking)return;unlocking=true;
+  try{
+    if(!window.PublicKeyCredential||!navigator.credentials)throw new Error('nowebauthn');
+    const cid=store.get('cred');
+    if(cid){
+      const id=Uint8Array.from(atob(cid),x=>x.charCodeAt(0));
+      await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000}});
+    }else{
+      const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Notes'},user:{id:rnd(16),name:'me',displayName:'me'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
+      store.set('cred',btoa(String.fromCharCode(...new Uint8Array(c.rawId))));
+    }
+    unlocking=false;fails=0;enter();
+  }catch(e){
+    unlocking=false;fails++;
+    if(store.get('cred')&&fails>=3&&confirm('Unlock keeps failing. Set it up again?')){store.set('cred','');fails=0}
+    toast('Could not unlock. Make sure your phone has a screen lock, then tap the circle.');
+  }
+}
+function openLock(){show('lock');setTimeout(unlock,350)}
+$('fp').onclick=unlock;$('back').onclick=lock;
 
 /* ---------- Login + enter ---------- */
 let me=null,unsub=[],msgs=[],peer={},sel=null,reply=null,editing=null,hb,tyT,lastTy=0;
 async function openReal(){
   if(!fb){toast('Add your Firebase config first');return lock()}
-  const u=await ready||fb.a.currentUser;
-  if(!u){$('lerr').textContent='';show('login');return}
+  let u=await ready||fb.a.currentUser;
+  if(!u){try{u=(await fb.a.signInAnonymously()).user}catch(e){toast('Turn on Anonymous sign-in in Firebase');return lock()}}
   me=u.uid;show('chat');start();arm();
 }
-const LOGINS=window.LOGINS||['u1@notes.app','u2@notes.app']; // hidden emails; nobody types them
-$('lgo').onclick=async()=>{const pw=$('pw').value;if(!pw)return;let ok=false;for(const em of LOGINS){try{await fb.a.signInWithEmailAndPassword(em,pw);ok=true;break}catch(e){}}
-  if(ok){$('pw').value='';ready=Promise.resolve(fb.a.currentUser);openReal()}else $('lerr').textContent='Wrong password.'};
+function denied(){const box=$('msgs');box.textContent='';const d=document.createElement('div');d.className='hintline';d.textContent='This phone is not allowed yet. Copy this ID into the Firestore rules:';const c=document.createElement('code');c.textContent=me;c.style.cssText='display:block;margin:12px;word-break:break-all;user-select:all';const b=document.createElement('button');b.className='go';b.textContent='Copy ID';b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(me);toast('Copied')};d.append(c,b);box.appendChild(d)}
 
 /* ---------- Realtime chat ---------- */
 let peerSub=null;
@@ -275,7 +257,7 @@ function ping(){if(!peerSub||!PS||!PS.url||PS.url==='PASTE')return;if(peer.onlin
 function start(){
   unsub.push(C().collection('push').onSnapshot(s=>{peerSub=null;s.docs.forEach(d=>{if(d.id!==me){try{peerSub=JSON.parse(d.data().s)}catch(e){}}})}));
   if(window.Notification&&Notification.permission==='granted')enableNotif(true);
-  unsub.push(C().collection('messages').orderBy('t').limit(300).onSnapshot(s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()}));sweep();ack();render();if($('chat').dataset.t==='media')gal()},()=>toast('Cannot read messages. Check rules.')));
+  unsub.push(C().collection('messages').orderBy('t').limit(300).onSnapshot(s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()}));sweep();ack();render();if($('chat').dataset.t==='media')gal()},()=>denied()));
   unsub.push(C().collection('presence').onSnapshot(s=>{peer={};s.docs.forEach(d=>{if(d.id!==me)peer=d.data()});head()}));
   unsub.push(CALL().onSnapshot(s=>onCall(s.data())));
   pres(true);hb=setInterval(()=>{pres(true);head()},20000);
@@ -419,18 +401,15 @@ nlist();
 /* ---------- Lock ---------- */
 function lock(){if($('ned').classList.contains('on'))nclose();endCall(true);tabTo('chats');stop();me=null;msgs=[];peer={};sel=null;reply=null;editing=null;$('msgs').textContent='';$('in').value='';$('bar').classList.remove('on');$('lb').classList.remove('on');step=0;show('notes')}
 $('lockbtn').onclick=lock;
-function enter(){openReal()} // after PIN or fingerprint: straight to the chat
+function enter(){openReal()} // after unlock: straight to the chat
 /* ---------- Tabs, gallery, settings, timer dialog ---------- */
 let cm=0;
 function tabTo(t){$('chat').dataset.t=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='media')gal();if(t==='sett')prof()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tabTo(b.dataset.t));
 function gal(){const g=$('gr');g.textContent='';const im=msgs.filter(m=>m.img);if(!im.length){g.textContent='No photos yet';return}im.forEach(m=>{const i=document.createElement('img');i.src=m.img;i.alt='Photo';i.onclick=()=>{$('lbi').src=m.img;$('lb').classList.add('on')};g.appendChild(i)})}
-function prof(){$('sp').textContent=$('nm').textContent;$('ss').textContent=$('st').textContent||'Offline'}
-$('s1').onclick=()=>$('enroll').click();$('s5').onclick=()=>enableNotif(false);
-$('s2').onclick=()=>{if(confirm('Change PIN? You will set a new one at next unlock.')){store.set('pin','');lock()}};
+function prof(){$('sp').textContent=$('nm').textContent;$('ss').textContent=($('st').textContent||'Offline')+'\nDevice ID: '+(me||'')}
+$('s5').onclick=()=>enableNotif(false);
 $('s3').onclick=lock;
-$('s4').onclick=async()=>{try{await fb.a.signOut()}catch(e){}ready=Promise.resolve(null);lock();toast('Signed out')};
-$('fp').onclick=()=>store.get('cred')?$('bio').click():$('enroll').click();
 $('tb').onclick=()=>$('td').classList.add('on');
 $('tc').onclick=()=>$('td').classList.remove('on');
 $('ts').onclick=()=>{const v=document.querySelector('input[name=tv]:checked').value;if(v==='c'){cm=parseFloat($('cm').value);if(!(cm>0))return toast('Enter minutes')}$('tm').value=v;$('td').classList.remove('on');$('tb').style.color=v==='0'?'':'#a78bfa';toast(v==='0'?'Timer off':'Timer set')};
